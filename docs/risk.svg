@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="title desc">
+<title id="title">Failure risk over the next two years</title>
+<desc id="desc">Estimated risk given survival to the start of each interval. From years 3 to 5, entry and exit sensors have a 47.8% chance of failure and obstacle sensors 23.6%.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect width="960" height="470" rx="12" fill="#0c1724"/>
+<text x="32" y="48" fill="#f5f7fa" font-size="32" font-weight="650" text-anchor="start">Failure risk over the next two years</text>
+<text x="32" y="81" fill="#b3c3d2" font-size="20" font-weight="400" text-anchor="start">For components still working at the start of each interval</text>
+<circle cx="42" cy="119" r="7" fill="#ffb650"/>
+<text x="59" y="125" fill="#ffb650" font-size="21" font-weight="600" text-anchor="start">Entry/exit sensor</text>
+<rect x="281" y="112" width="14" height="14" fill="#54dbe6"/>
+<text x="305" y="125" fill="#54dbe6" font-size="21" font-weight="600" text-anchor="start">Obstacle sensor</text>
+<rect x="397" y="152" width="218" height="293" rx="8" fill="#1b3043"/>
+<path d="M98 397.0H890" stroke="#385064" stroke-width="1"/>
+<text x="77" y="402.0" fill="#b3c3d2" font-size="19" font-weight="400" text-anchor="end">0%</text>
+<path d="M98 326.33H890" stroke="#385064" stroke-width="1"/>
+<text x="77" y="331.33" fill="#b3c3d2" font-size="19" font-weight="400" text-anchor="end">20%</text>
+<path d="M98 255.67H890" stroke="#385064" stroke-width="1"/>
+<text x="77" y="260.66999999999996" fill="#b3c3d2" font-size="19" font-weight="400" text-anchor="end">40%</text>
+<path d="M98 185.0H890" stroke="#385064" stroke-width="1"/>
+<text x="77" y="190.0" fill="#b3c3d2" font-size="19" font-weight="400" text-anchor="end">60%</text>
+<text x="143" y="430" fill="#b3c3d2" font-size="21" font-weight="450" text-anchor="middle">Years 1–3</text>
+<text x="506" y="430" fill="#f5f7fa" font-size="21" font-weight="650" text-anchor="middle">Years 3–5</text>
+<text x="870" y="430" fill="#b3c3d2" font-size="21" font-weight="450" text-anchor="middle">Years 5–7</text>
+<polyline points="143,285.8 506,227.99 870,188.46" fill="none" stroke="#ffb650" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="143" cy="285.8" r="7" fill="#0c1724" stroke="#ffb650" stroke-width="4"/>
+<g stroke="#0c1724" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="143" y="265.8" fill="#ffb650" font-size="26" font-weight="650" text-anchor="middle">31.5%</text>
+</g>
+<circle cx="506" cy="227.99" r="7" fill="#1b3043" stroke="#ffb650" stroke-width="4"/>
+<g stroke="#1b3043" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="506" y="207.99" fill="#ffb650" font-size="28" font-weight="650" text-anchor="middle">47.8%</text>
+</g>
+<circle cx="870" cy="188.46" r="7" fill="#0c1724" stroke="#ffb650" stroke-width="4"/>
+<g stroke="#0c1724" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="870" y="168.46" fill="#ffb650" font-size="26" font-weight="650" text-anchor="middle">59.0%</text>
+</g>
+<polyline points="143,344.54 506,313.74 870,289.68" fill="none" stroke="#54dbe6" stroke-width="4" stroke-linejoin="round"/>
+<rect x="137" y="338.54" width="12" height="12" fill="#0c1724" stroke="#54dbe6" stroke-width="4"/>
+<g stroke="#0c1724" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="143" y="384.54" fill="#54dbe6" font-size="26" font-weight="650" text-anchor="middle">14.8%</text>
+</g>
+<rect x="500" y="307.74" width="12" height="12" fill="#1b3043" stroke="#54dbe6" stroke-width="4"/>
+<g stroke="#1b3043" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="506" y="353.74" fill="#54dbe6" font-size="28" font-weight="650" text-anchor="middle">23.6%</text>
+</g>
+<rect x="864" y="283.68" width="12" height="12" fill="#0c1724" stroke="#54dbe6" stroke-width="4"/>
+<g stroke="#0c1724" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="870" y="329.68" fill="#54dbe6" font-size="26" font-weight="650" text-anchor="middle">30.4%</text>
+</g>
+</svg>

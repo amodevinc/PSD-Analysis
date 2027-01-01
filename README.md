@@ -1,74 +1,65 @@
-# PSD Failure Analysis Dashboard
+# Platform screen door reliability
 
-This Streamlit application provides an interactive dashboard for visualizing and analyzing the failure probability of Platform Screen Door (PSD) components based on historical data and survival analysis models.
+Two sensors have worked for three years. **Which is more likely to fail in the next two?** The model estimates a 47.8% chance for an entry/exit sensor and 23.6% for an obstacle sensor.
 
-## Purpose
+<a href="#explore-the-estimates">
+  <picture>
+    <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/amodevinc/PSD-Analysis/main/docs/risk-mobile.svg">
+    <img src="docs/risk.svg" width="100%" alt="Estimated two-year failure risk among working components. At ages one, three and five, entry/exit sensor risk rises from 31.5% to 47.8% to 59.0%. Obstacle sensor risk rises from 14.8% to 23.6% to 30.4%.">
+  </picture>
+</a>
 
-The main goal of this dashboard is to provide insights into the expected lifespan and failure patterns of various PSD components. It allows users to:
+[Explore nine components](#explore-the-estimates) · [Inspect the estimates](survival_insights_summary.csv) · [Run the dashboard](#run-the-dashboard) · [Compare maintenance strategies](https://alainmorris.com/projects/korail-psd-research#model-heading)
 
-*   Visualize how failure probability accumulates over time for different components.
-*   Compare the typical lifespan (Median Time To Failure) across components and location types.
-*   Generate custom failure predictions for specific scenarios based on component type, location, and station usage (daily train runs).
+I analyzed **10,078 platform screen door failure records across 279 stations** for my [KORAIL research](https://alainmorris.com/projects/korail-psd-research). This repository lets you inspect the fitted survival models, change the age of a working component and compare the estimates. The linked study covers the four maintenance strategies and Monte Carlo simulation separately.
 
-## Features
+## Explore the estimates
 
-*   **Interactive Plots:** Failure probability curves and Median TTF comparison bar charts using Plotly.
-*   **Filtering:** Filter data displayed by component type and location type (Overall, Above Ground, Underground).
-*   **Custom Prediction Tool:** Generate specific failure predictions by selecting a component, location, and inputting average daily train runs.
-*   **Station Search:** Look up stations by Korean or English name to see their average daily runs.
-*   **Bilingual Support:** User interface available in both English and Korean.
-*   **Methodology Descriptions:** Explanations of the underlying survival analysis techniques (Weibull AFT models) are provided within the app.
+[Open the explorer file](docs/explorer.html), choose **Download raw file** on GitHub and open the saved HTML in a browser. It works offline with the published summary alone.
 
-## Data Requirements
+1. Leave **Start year** at 3 and **End year** at 5. Select **Obstacle Sensor** to see its survival curve and the calculation behind 23.6%.
+2. Change **Start year** to 5. The next two years carry an estimated 30.4% risk for the same component type.
+3. Select **Underground** and **Entry/Exit Sensor**. The group contains just eight failure records. Keep that count in view when comparing locations.
 
-The dashboard relies on the following files being present in the same directory or specified paths:
+## Why the starting age matters
 
-1.  `psd_failures_cleaned_filtered.csv`: The main dataset containing historical failure records, component names (Korean and English), location types, station names, and daily run data.
-2.  `survival_insights_summary.csv`: Pre-calculated survival probabilities and median TTF values for various component/location groups.
-3.  `survival_analysis/component_regression_params.json`: Parameters (coefficients, shape, scale) of the fitted Weibull AFT models for each component.
+The model estimates that **33.6%** of entry/exit sensors survive five years from installation. A sensor still working at year three has already made it past the early failures. To estimate its remaining risk, divide survival at year five by survival at year three, then subtract from one.
 
-## Setup
+| Component | Survival at year 3 | Survival at year 5 | Failure risk from 3 to 5, given survival to 3 |
+| --- | ---: | ---: | ---: |
+| Entry/exit sensor | 64.4% | 33.6% | **47.8%** |
+| Obstacle sensor | 82.8% | 63.3% | **23.6%** |
 
-1.  **Clone Repository (if applicable):** Ensure you have the project code.
-2.  **Create Virtual Environment (Recommended):**
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-    ```
-3.  **Install Dependencies:** Create a `requirements.txt` file with the following content (or use `pip freeze > requirements.txt` in your environment and clean it up):
-    ```txt
-    streamlit
-    pandas
-    numpy
-    scipy
-    plotly
-    # Add other specific libraries if used
-    ```
-    Then install:
-    ```bash
-    pip install -r requirements.txt
-    ```
-4.  **Place Data Files:** Ensure the required CSV and JSON data files are located correctly relative to `failure_dashboard.py` as defined by the paths in the script (e.g., in the same directory and a `survival_analysis` subdirectory).
+The [calculation](reliability.py) uses the unrounded probabilities from the same component and location group. For the entry/exit sensor, `1 − 0.3358 / 0.6437 ≈ 47.8%`. The source publishes estimates at years 1, 2, 3, 5, 7 and 10. The explorer offers all 15 intervals between them.
 
-## Running the Application
+## What the data can tell us
 
-Navigate to the directory containing `failure_dashboard.py` in your terminal (ensure your virtual environment is activated) and run:
+- **Counts and exposure.** The nine Overall groups total 10,078 failure records. Of those, 8,341 are above ground, 1,734 underground and 3 lack a location. Adding those subsets to Overall counts the same records twice. These counts cannot tell us how many doors were at risk at each age.
+- **Model assumptions.** The [Weibull accelerated failure time models](component_regression_params.json) associate more daily train runs with longer time to failure for all nine components. Station age or maintenance frequency could help explain the association. The coefficients alone cannot establish cause.
+- **Uncertainty.** The summary has no confidence intervals. The estimates describe groups and cannot establish when to replace an individual part. The dashboard uses saved model parameters. Reproducing the original model fitting would require the training procedure and censoring assumptions.
+
+## Run the dashboard
+
+The [Streamlit app](failure_dashboard.py) supports English and Korean. **Risk by age** starts with the two sensors above. The other tabs show cumulative failure curves, median time to failure and a custom estimate for a chosen location and daily train count.
 
 ```bash
-streamlit run failure_dashboard.py
+git clone https://github.com/amodevinc/PSD-Analysis.git
+cd PSD-Analysis
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run failure_dashboard.py
 ```
 
-This will start the Streamlit server and open the dashboard in your default web browser.
+Python 3.11 was used for verification. The dashboard reads `survival_insights_summary.csv` and `component_regression_params.json` from the project root. The optional `psd_failures_cleaned_filtered.csv` enables station lookup and Korean component names. Without it, the interface still switches languages and uses English names for the components.
 
-## Methodology Overview
+## Verify the results
 
-The dashboard utilizes **Survival Analysis**, specifically **Weibull Accelerated Failure Time (AFT) models**, fitted to historical component failure data. These models estimate the time until an event (failure) occurs and how covariates (like location type and station usage) influence this time.
+```bash
+python build_explorer.py
+python -m unittest discover -s tests
+```
 
-*   **Failure Probability Curves:** Show the cumulative probability of failure up to a given point in time.
-*   **Median Time To Failure (Median TTF):** Represents the time by which 50% of components in a group are expected to fail.
-*   **Custom Predictions:** Adjust the base model parameters based on user-defined inputs for location and daily runs.
+[Model tests](tests/test_reliability.py) compare 405 estimates with the source probabilities, check the group totals and reject invalid intervals. [Dashboard tests](tests/test_dashboard.py) exercise both languages, prediction and station lookup using a fictional station. The figure check and model tests use the Python standard library. The dashboard tests require the app dependencies.
 
-## Limitations
-
-*   **Daily Runs Anomaly:** The current underlying models show an association between higher average daily train runs and *longer* time-to-failure. This is counter-intuitive and likely due to unmeasured **confounding factors** such as maintenance frequency/quality or component/station age. Predictions using the custom tool that rely heavily on the 'Daily Runs' input should be interpreted with this limitation in mind.
-*   **Data Quality:** The accuracy of the predictions depends heavily on the quality and completeness of the input data. 
+After an intentional change to the source estimates, run `python build_explorer.py --write` to refresh the figures and embedded data. Check the featured numbers in this README before publishing.

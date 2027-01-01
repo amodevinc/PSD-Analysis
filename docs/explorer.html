@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Platform screen doors · Reliability explorer</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0a1420;--ink:#f1f6fb;--muted:#a8bacc;--line:#293d4d;--panel:#101f2e;--blue:#54dbe6;--gold:#ffb650;--mono:ui-monospace,Menlo,Consolas,monospace;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+body,p,h1,h2,h3,figure{margin:0}
+main,header,footer{width:min(1180px,93%);margin:auto}
+header,footer,.heading,.filter,.row,.group,.columns,.detailtop{display:flex;align-items:center;justify-content:space-between}
+header{font-size:14px;border-bottom:1px solid var(--line);padding:20px 0}
+header strong{display:flex;align-items:center;font-size:17px;gap:12px;letter-spacing:-.02em}
+header svg{width:33px;height:30px}
+a{color:var(--blue);text-underline-offset:4px}
+.heading{margin:30px 0 25px;gap:15px;flex-wrap:wrap}
+h1{font-size:clamp(30px,3.3vw,45px);line-height:1.12;letter-spacing:-.045em;font-weight:660}
+.heading p{margin-top:9px;color:#c0cfda}
+.filter{gap:12px;align-items:end;flex-wrap:wrap}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:550}
+button,select{color:inherit;font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #9ae7f3;outline-offset:3px}
+select{background:#182a3b;color:var(--ink);border:1px solid #405467;border-radius:6px;font-size:15px;padding:10px 13px;min-width:94px}
+.reset{background:none;border:0;border-bottom:1px solid #6b8597;padding:0 0 1px;margin:0 0 9px 4px;color:#d0dce8;font-size:14px}
+.group{gap:20px;align-items:stretch}
+section,aside{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:22px 24px}
+section{width:56%}aside{width:44%}
+h2{font-size:21px;letter-spacing:-.025em;font-weight:600}
+h3{font-size:15px;font-weight:550}
+small,footer,section p,aside p,details p,figcaption{font-size:14px;color:var(--muted)}
+section p{margin:4px 0 20px}
+.columns,.row{width:100%;display:grid;grid-template-columns:minmax(170px,1.4fr) 70px minmax(64px,1fr) 65px;gap:16px;text-align:right;align-items:center}
+.columns{color:var(--muted);font-size:13px;padding:0 12px 10px}
+.columns span:first-child,.row span:first-child{text-align:left}
+.columns span:nth-child(3){display:flex;justify-content:space-between}
+.columns b{font-weight:450}
+.row{--paint:#93afc9;background:none;border:0;border-top:1px solid var(--line);padding:13px 12px;min-height:51px;font-size:15px;position:relative}
+.row[aria-pressed=true]{background:#1d3346;box-shadow:inset 3px 0 var(--paint)}
+.row:hover{background:#1d3346}
+.row .n{font:14px var(--mono);color:#bed0df}
+.row .num{font:600 15px var(--mono);color:var(--paint)}
+.track{height:9px;background:#233b50;display:block;position:relative;border-radius:1px}
+.track i{display:block;background:var(--paint);height:100%}
+.track:after{content:"";position:absolute;height:15px;border-left:1px solid #97b1c57a;left:50%;top:-3px}
+.detailtop{align-items:baseline;gap:10px;flex-wrap:wrap}
+#value{font-size:clamp(46px,5vw,68px);letter-spacing:-.055em;line-height:1.1;font-weight:600;margin:14px 0 5px}
+#interpret{font-size:16px;color:#d7e3ed;min-height:48px;max-width:44ch}
+figure{margin:20px 0 14px;padding-top:16px;border-top:1px solid var(--line)}
+figure svg{display:block;width:100%;font-size:13px;overflow:visible;margin:12px 0 2px}
+figcaption{font-size:13px}
+#arithmetic{background:#0b1722;padding:12px 14px;border-radius:6px;font:14px/1.6 var(--mono);margin-top:12px}
+#context{margin-top:12px;font-size:13px}
+details{padding:17px 0;font-size:15px}
+summary{cursor:pointer;font-weight:550}
+details p{max-width:88ch;padding-top:10px}
+footer{padding:17px 0 30px;border-top:1px solid var(--line);gap:12px;font-size:13px}
+@media(max-width:1120px){section,aside{padding:18px}.row,.columns{gap:10px;grid-template-columns:minmax(150px,1.6fr) 60px minmax(48px,1fr) 60px}.row{font-size:14px}.group{gap:13px}.heading{align-items:end}.heading p{font-size:15px;max-width:47ch}.filter{gap:8px}select{min-width:80px;padding:9px}}
+@media(max-width:900px){.group{display:block}section,aside{width:100%}aside{margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}figure{padding-top:0;border:0;margin:0}.heading{margin:20px 0}.heading p{max-width:none}.row{min-height:44px;padding:10px 8px}.columns{padding:0 8px 8px}#interpret{min-height:0}#context{grid-column:1/-1;margin:0}}
+@media(max-width:640px){header{padding:14px 0}header strong{font-size:15px;gap:8px}header svg{width:25px}header a{font-size:13px}h1{font-size:31px}h2{font-size:19px}.filter{display:grid;grid-template-columns:1fr 1fr minmax(115px,1.7fr) auto;width:100%;gap:7px}select{min-width:0;width:100%;padding:9px 5px;font-size:14px}.reset{font-size:13px;margin-left:0}label{font-size:12px}.heading p{font-size:14px}section,aside{padding:15px 12px}aside{display:block}.row,.columns{grid-template-columns:minmax(105px,1.7fr) 39px minmax(35px,1fr) 46px;gap:8px;padding-left:6px;padding-right:5px}.columns,.row .n{font-size:11px}.columns span:nth-child(3) b:first-child{visibility:hidden}.row .num{font-size:13px}.row{font-size:13px;line-height:1.26;min-height:44px}.track{height:7px}section p{font-size:13px;margin-bottom:14px}figure{margin:17px 0}#context{margin-top:14px}footer{flex-wrap:wrap}.columns span:nth-child(3){font-size:10px}#arithmetic{font-size:13px}#interpret{font-size:15px}}
+@media(max-width:375px){.filter{grid-template-columns:1fr 1fr 1.7fr;position:relative}.reset{position:absolute;right:0;top:-39px;background:var(--bg)}.heading p{padding-right:46px;max-width:260px}.row,.columns{gap:5px;grid-template-columns:minmax(98px,1.6fr) 38px minmax(25px,1fr) 42px}.row .num{font-size:12px}.columns span:nth-child(3){visibility:hidden}header strong{font-size:14px}header a{font-size:12px}}
+</style>
+<header>
+ <strong><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 24H11L24 8H34" fill="none" stroke="#54dbe6" stroke-width="4"/><circle cx="11" cy="24" r="5" fill="#0a1420" stroke="#54dbe6" stroke-width="3"/><circle cx="24" cy="8" r="6" fill="#ffb650"/></svg>Platform screen doors</strong>
+ <a href="https://github.com/amodevinc/PSD-Analysis">View source ↗</a>
+</header>
+<main>
+ <div class="heading">
+  <div><h1>Failure risk by age</h1><p id="subtitle"></p></div>
+  <div class="filter">
+    <label>Start year<select id="start"></select></label>
+    <label>End year<select id="end"></select></label>
+    <label>Location<select id="where"></select></label>
+    <button type="button" class="reset">Reset</button>
+  </div>
+ </div>
+ <div class="group">
+  <section aria-labelledby="comparison">
+   <h2 id="comparison">Compare components</h2>
+   <p>Select a row to inspect the survival estimates.</p>
+   <div class="columns" aria-hidden="true"><span>Component</span><span>Records</span><span><b>0%</b><b>100%</b></span><span>Risk</span></div>
+   <div id="list"></div>
+  </section>
+  <aside id="details" aria-label="Selected component">
+   <div aria-live="polite" aria-atomic="true">
+    <div class="detailtop"><h2 id="part"></h2><small id="records"></small></div>
+    <div id="value"></div><p id="interpret"></p>
+    <div id="arithmetic"></div>
+   </div>
+   <figure>
+    <h3>Estimated survival from installation</h3>
+    <svg id="plot" viewBox="0 0 416 180" role="img" aria-label="Survival at six published ages"></svg>
+    <figcaption>Points show the six published estimates. The highlighted segment marks your interval.</figcaption>
+   </figure>
+   <p id="context"></p>
+  </aside>
+ </div>
+ <details><summary>How to read the estimates</summary>
+ <p>Each row answers the same question for a component that has already survived to the selected starting age. Divide survival at the end by survival at the start. Subtract that ratio from one to get the chance of failure during the interval. The calculation uses the original precision.</p>
+ <p>Records count failures in each source group. They do not say how many components were still working at a given age. Overall includes records with unknown locations. The location views overlap with Overall, so adding them together would count failures twice.</p>
+ <p>These are Weibull model estimates. The summary contains no confidence intervals. Small groups and differences in maintenance or station age can limit comparisons. The model cannot set an inspection or replacement date for an individual door.</p>
+ </details>
+ <noscript>Enable JavaScript to explore the estimates offline.</noscript>
+</main>
+<footer><span>PSD-Analysis · Published survival estimates</span><a href="https://github.com/amodevinc/PSD-Analysis/blob/main/survival_insights_summary.csv">Source table ↗</a></footer>
+<script id="curves" type="application/json">
+{
+  "years": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    10
+  ],
+  "locations": [
+    "Overall",
+    "Above Ground",
+    "Underground"
+  ],
+  "series": [
+    {
+      "name": "Entry/Exit Sensor",
+      "location": "Overall",
+      "count": 154,
+      "survival": [
+        0.9392912301830161,
+        0.8069912567416133,
+        0.6436850400965273,
+        0.33579877635381017,
+        0.13760899288621553,
+        0.023840057669128334
+      ]
+    },
+    {
+      "name": "Entry/Exit Sensor",
+      "location": "Above Ground",
+      "count": 146,
+      "survival": [
+        0.9384574205772058,
+        0.8045410734111873,
+        0.639676485968507,
+        0.3306426446688857,
+        0.13379280117175774,
+        0.02260983354888635
+      ]
+    },
+    {
+      "name": "Entry/Exit Sensor",
+      "location": "Underground",
+      "count": 8,
+      "survival": [
+        0.9598641472161515,
+        0.869133960699276,
+        0.7496544548889137,
+        0.48981014650778343,
+        0.27329028930451993,
+        0.08682868838446
+      ]
+    },
+    {
+      "name": "Motor",
+      "location": "Overall",
+      "count": 2511,
+      "survival": [
+        0.9524463260150492,
+        0.8478533224527739,
+        0.7139397293562039,
+        0.436877828755442,
+        0.22373581647150576,
+        0.0604914437496038
+      ]
+    },
+    {
+      "name": "Motor",
+      "location": "Above Ground",
+      "count": 1949,
+      "survival": [
+        0.9518678634017183,
+        0.8461101954808398,
+        0.7109462968810025,
+        0.4323898665424435,
+        0.21959735254577506,
+        0.05841204280066503
+      ]
+    },
+    {
+      "name": "Motor",
+      "location": "Underground",
+      "count": 562,
+      "survival": [
+        0.958359766167132,
+        0.8658182334962913,
+        0.74516442634464,
+        0.48534213786809655,
+        0.27061003649971804,
+        0.0863903585719934
+      ]
+    },
+    {
+      "name": "Emergency Door Sensor",
+      "location": "Overall",
+      "count": 202,
+      "survival": [
+        0.9150015047345189,
+        0.7731567518127418,
+        0.6192541698848177,
+        0.3501732994800335,
+        0.17233326271116167,
+        0.04787683972417933
+      ]
+    },
+    {
+      "name": "Emergency Door Sensor",
+      "location": "Above Ground",
+      "count": 181,
+      "survival": [
+        0.9159386992261378,
+        0.775452554683218,
+        0.6226838170321308,
+        0.35443370168998656,
+        0.1758610635071034,
+        0.04958343132672649
+      ]
+    },
+    {
+      "name": "Emergency Door Sensor",
+      "location": "Underground",
+      "count": 19,
+      "survival": [
+        0.9218497260831714,
+        0.7900354427357158,
+        0.6446735241662962,
+        0.3824165942609006,
+        0.1997421217516513,
+        0.061789988416022346
+      ]
+    },
+    {
+      "name": "DCU",
+      "location": "Overall",
+      "count": 1702,
+      "survival": [
+        0.9409155445950863,
+        0.8392924560121117,
+        0.7224860043262011,
+        0.49253585851744,
+        0.30642249632816076,
+        0.13038814564697088
+      ]
+    },
+    {
+      "name": "DCU",
+      "location": "Above Ground",
+      "count": 1357,
+      "survival": [
+        0.9407801730772797,
+        0.8389451399499473,
+        0.7219313791005985,
+        0.4917124786158724,
+        0.30556743179294843,
+        0.12976209050685628
+      ]
+    },
+    {
+      "name": "DCU",
+      "location": "Underground",
+      "count": 345,
+      "survival": [
+        0.9546819323206326,
+        0.8751040061166151,
+        0.7807248848037466,
+        0.5831632254478052,
+        0.4062852038988769,
+        0.21195813509974926
+      ]
+    },
+    {
+      "name": "Open/Close Sensor",
+      "location": "Overall",
+      "count": 1152,
+      "survival": [
+        0.9631447830904768,
+        0.8720913507189652,
+        0.7470482022581424,
+        0.4693591552776357,
+        0.24242811537562947,
+        0.06349818724972167
+      ]
+    },
+    {
+      "name": "Open/Close Sensor",
+      "location": "Above Ground",
+      "count": 1028,
+      "survival": [
+        0.9630774059914621,
+        0.8718690223415715,
+        0.7466424466701206,
+        0.46869823106859054,
+        0.24178896462935728,
+        0.06317291181205043
+      ]
+    },
+    {
+      "name": "Open/Close Sensor",
+      "location": "Underground",
+      "count": 124,
+      "survival": [
+        0.9751977385446828,
+        0.9125296270717165,
+        0.8227988750523119,
+        0.6029730298804734,
+        0.3876144942541886,
+        0.1582228080052419
+      ]
+    },
+    {
+      "name": "Electrical Stop",
+      "location": "Overall",
+      "count": 3507,
+      "survival": [
+        0.9723421788515463,
+        0.9083958338343946,
+        0.8208426037175054,
+        0.6131298646717587,
+        0.41095609979520775,
+        0.1871860797110081
+      ]
+    },
+    {
+      "name": "Electrical Stop",
+      "location": "Above Ground",
+      "count": 2927,
+      "survival": [
+        0.9724116873306623,
+        0.9086182917787151,
+        0.8212557252722991,
+        0.613894755707183,
+        0.41188855878619113,
+        0.18798719322486568
+      ]
+    },
+    {
+      "name": "Electrical Stop",
+      "location": "Underground",
+      "count": 580,
+      "survival": [
+        0.9659146665533513,
+        0.8879911031563247,
+        0.7834030426630406,
+        0.5461548788178098,
+        0.33302061388452575,
+        0.12594788081876962
+      ]
+    },
+    {
+      "name": "Obstacle Sensor",
+      "location": "Overall",
+      "count": 513,
+      "survival": [
+        0.9722224241211186,
+        0.9106578376598078,
+        0.8278687778781115,
+        0.6327883315443394,
+        0.4405952295295297,
+        0.21864763388825537
+      ]
+    },
+    {
+      "name": "Obstacle Sensor",
+      "location": "Above Ground",
+      "count": 428,
+      "survival": [
+        0.9728601821809033,
+        0.9126439302852564,
+        0.8315171643878383,
+        0.6395651957196788,
+        0.44908229086844953,
+        0.22652408402739566
+      ]
+    },
+    {
+      "name": "Obstacle Sensor",
+      "location": "Underground",
+      "count": 85,
+      "survival": [
+        0.9738170588880687,
+        0.9156294917914549,
+        0.837016772593481,
+        0.6498609095797909,
+        0.4621128737176259,
+        0.2388667332934915
+      ]
+    },
+    {
+      "name": "Position Sensor",
+      "location": "Overall",
+      "count": 184,
+      "survival": [
+        0.9597013292152367,
+        0.8563032457754701,
+        0.7137414499841839,
+        0.4077874719813077,
+        0.1811136194852565,
+        0.033945310816706264
+      ]
+    },
+    {
+      "name": "Position Sensor",
+      "location": "Above Ground",
+      "count": 179,
+      "survival": [
+        0.9594050401357267,
+        0.8553066316244513,
+        0.711936862880356,
+        0.4050507926480029,
+        0.1788054290828167,
+        0.033094106112611765
+      ]
+    },
+    {
+      "name": "Position Sensor",
+      "location": "Underground",
+      "count": 5,
+      "survival": [
+        0.9747671631001597,
+        0.9081143090954724,
+        0.8109662726126343,
+        0.5727390173919013,
+        0.3459027210133018,
+        0.12222262653315719
+      ]
+    },
+    {
+      "name": "Door Detection Sensor",
+      "location": "Overall",
+      "count": 153,
+      "survival": [
+        0.9675263260202415,
+        0.8781121979540867,
+        0.7484379962956005,
+        0.4513141777456833,
+        0.21279048596416184,
+        0.04360916324739117
+      ]
+    },
+    {
+      "name": "Door Detection Sensor",
+      "location": "Above Ground",
+      "count": 146,
+      "survival": [
+        0.9674123597170632,
+        0.8777050166802784,
+        0.7476645341543191,
+        0.4500347617674464,
+        0.21161875334903812,
+        0.043124431813084674
+      ]
+    },
+    {
+      "name": "Door Detection Sensor",
+      "location": "Underground",
+      "count": 6,
+      "survival": [
+        0.9698541283734998,
+        0.8864598975744182,
+        0.7643921568269658,
+        0.47822248780208765,
+        0.23816153463493972,
+        0.0547778552744278
+      ]
+    }
+  ]
+}
+</script>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const {years,locations,series} = JSON.parse(get('curves').textContent);
+const start = get('start'), end = get('end'), place = get('where');
+const pct = value => (value*100).toFixed(1)+'%';
+const count = n => n.toLocaleString('en-US');
+const color = name => name==='Entry/Exit Sensor'?'#ffb650':name==='Obstacle Sensor'?'#54dbe6':'#a8c8e7';
+const risk = (a,b) => 1-b/a;
+let selected = 'Entry/Exit Sensor';
+
+function options(select, values, value){
+  select.replaceChildren(...values.map(v=>new Option(v,v)));
+  select.value = String(values.includes(value)?value:values[0]);
+}
+function changeEnd(){
+  options(end,years.filter(y=>y>Number(start.value)),Number(end.value));
+  render();
+}
+function reset(){
+  selected='Entry/Exit Sensor';
+  options(start,years.slice(0,-1),3);
+  options(end,years.filter(y=>y>3),5);
+  options(place,locations,'Overall');
+  render();
+}
+function plot(row,i,j){
+  const x=y=>48+(y-1)*38, y=p=>145-p*126, paint=color(row.name);
+  const points=years.map((yr,k)=>x(yr)+','+y(row.survival[k]));
+  let svg='';
+  for(const level of [0,0.5,1]){
+    svg+='<path d="M48 '+y(level)+'H394" stroke="#354b60"/><text x="39" y="'+(y(level)+4)+'" text-anchor="end" fill="#b3c5d8">'+level*100+'%</text>';
+  }
+  svg+='<rect x="'+x(years[i])+'" width="'+(x(years[j])-x(years[i]))+'" y="8" height="138" fill="'+paint+'" opacity=".09"/>';
+  for(const [path,c] of [[points,'#637c93'],[points.slice(i,j+1),paint]]){
+    svg+='<polyline points="'+path.join(' ')+'" stroke="'+c+'" fill="none" stroke-width="3"/>';
+  }
+  years.forEach((yr,k)=>{
+    const active = k===i||k===j;
+    svg+='<circle cx="'+x(yr)+'" cy="'+y(row.survival[k])+'" r="'+(active?5:3.2)+'" stroke="'+(active?paint:'#a1b5c5')+'" stroke-width="2.8" fill="#101f2e"><title>Year '+yr+' · '+pct(row.survival[k])+'</title></circle>';
+    svg+='<text x="'+x(yr)+'" y="168" fill="'+(active?paint:'#b3c5d8')+'" text-anchor="middle">'+yr+'y</text>';
+  });
+  get('plot').innerHTML=svg;
+  get('plot').setAttribute('aria-label',years.map((v,k)=>'Year '+v+' survival '+pct(row.survival[k])).join(', '));
+}
+function choose(row,i,j){
+  selected=row.name;
+  for(const btn of get('list').children){
+    btn.setAttribute('aria-pressed',String(btn.dataset.part===selected));
+  }
+  const a=row.survival[i], b=row.survival[j];
+  get('part').textContent=selected;
+  get('records').textContent=count(row.count)+' records';
+  get('value').style.color=color(row.name);
+  get('value').textContent=pct(risk(a,b));
+  get('interpret').textContent='Estimated chance of failure by year '+years[j]+' for a component still working at year '+years[i]+'.';
+  get('arithmetic').textContent='1 − '+b.toFixed(4)+' / '+a.toFixed(4)+' ≈ '+pct(risk(a,b));
+  get('context').textContent='This estimate uses a group of '+count(row.count)+' failure records. The group size does not tell us how many were still working at year '+years[i]+'.';
+  plot(row,i,j);
+}
+function render(){
+  const i=years.indexOf(+start.value), j=years.indexOf(+end.value);
+  const rows=series.filter(r=>r.location===place.value);
+  const score=row=>risk(row.survival[i],row.survival[j]);
+  rows.sort((a,b)=>score(b)-score(a));
+  get('subtitle').textContent='Years '+years[i]+'–'+years[j]+' · '+place.value+' · '+count(rows.reduce((total,r)=>total+r.count,0))+' failure records';
+  const buttons=rows.map(row=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='row';
+    btn.dataset.part=row.name;
+    btn.style.setProperty('--paint',color(row.name));
+    const name=document.createElement('span');
+    name.textContent=row.name;
+    const n=document.createElement('span');
+    n.className='n';
+    n.textContent=count(row.count);
+    const bar=document.createElement('span');
+    bar.className='track';
+    bar.setAttribute('aria-hidden','true');
+    const fill=document.createElement('i');
+    fill.style.width=100*score(row)+'%';
+    bar.append(fill);
+    const value=document.createElement('span');
+    value.className='num';
+    value.textContent=pct(score(row));
+    btn.setAttribute('aria-label',row.name+', '+n.textContent+' records, risk '+value.textContent);
+    btn.append(name,n,bar,value);
+    btn.onclick=()=>{
+      choose(row,i,j);
+      if(matchMedia('(max-width:900px)').matches) get('details').scrollIntoView({block:'nearest'});
+    };
+    return btn;
+  });
+  get('list').replaceChildren(...buttons);
+  choose(rows.find(row=>row.name===selected)||rows[0],i,j);
+}
+start.onchange=changeEnd;
+end.onchange=place.onchange=render;
+document.querySelector('.reset').onclick=reset;
+reset();
+</script>
+</html>
