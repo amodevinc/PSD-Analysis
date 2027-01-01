@@ -1,23 +1,21 @@
-import streamlit as st
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-from scipy import stats
 import json
-import os
-import re
-import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import streamlit as st
 from plotly.subplots import make_subplots
-import warnings
-warnings.filterwarnings('ignore')
+from scipy import stats
+
+from reliability import YEARS, Curve
 
 # --- Configuration ---
-DATA_FILE = './psd_failures_cleaned_filtered.csv'
-PARAMS_FILE = './component_regression_params.json'
-INSIGHTS_FILE = './survival_insights_summary.csv'
+ROOT = Path(__file__).resolve().parent
+DATA_FILE = ROOT / 'psd_failures_cleaned_filtered.csv'
+PARAMS_FILE = ROOT / 'component_regression_params.json'
+INSIGHTS_FILE = ROOT / 'survival_insights_summary.csv'
 
 # --- Column Names ---
 COMPONENT_COL = 'Component'  # Korean component name
@@ -33,15 +31,23 @@ LOCATION_UNDERGROUND_COEF = f"Q('{LOCATION_COL}_Underground')"
 LOCATION_UNKNOWN_COEF = f"Q('{LOCATION_COL}_Unknown')"
 
 # --- Time Horizons ---
-TIME_HORIZONS_DAYS = [365, 365*2, 365*3, 365*5, 365*7, 365*10]
-TIME_HORIZONS_LABELS = ["1 Year", "2 Years", "3 Years", "5 Years", "7 Years", "10 Years"]
+TIME_HORIZONS_DAYS = [365 * year for year in YEARS]
 
 # --- Translations ---
 translations = {
     'en': {
+        "interval": "Risk by age",
+        "still": "Still working at year",
+        "through": "Through year",
+        "risk": "Estimated failure risk",
+        "explain": "Of the components still working at the first age, what share will fail by the second?",
+        "counts": "Counts refer to the original groups. They do not tell us how many were still working at the first age. Small groups warrant particular caution.",
+        "math": "Risk = 1 − survival at the end / survival at the start. These are estimates from the published table.",
+        "records": "records",
+        "missing": "Station lookup is unavailable without the station file. You can still enter a daily run count.",
         "page_title": "PSD Failure Analysis Dashboard",
-        "dashboard_title": "🚪 PSD Failure Analysis Dashboard",
-        "dashboard_subtitle": "Platform Screen Door Component Failure Probability Visualization",
+        "dashboard_title": "Platform screen door reliability",
+        "dashboard_subtitle": "Estimated failure risk for nine components",
         "loading_data": "Loading data...",
         "data_load_error": "Failed to load data. Please check the data files.",
         "sidebar_header": "Data Filters",
@@ -94,9 +100,18 @@ translations = {
         "1_year": "1 Year", "2_years": "2 Years", "3_years": "3 Years", "5_years": "5 Years", "7_years": "7 Years", "10_years": "10 Years"
     },
     'ko': {
+        "interval": "사용 연수별 고장 위험",
+        "still": "정상 작동 중인 시점(년)",
+        "through": "종료 시점(년)",
+        "risk": "추정 고장 확률",
+        "explain": "시작 시점까지 정상 작동한 부품 중 종료 시점까지 고장 날 비율은 얼마일까요?",
+        "counts": "건수는 원래 그룹의 기록 수이며 시작 시점까지 작동한 부품 수가 아닙니다. 기록이 적은 그룹은 해석에 주의하세요.",
+        "math": "고장 확률 = 1 − 종료 시점의 생존 확률 / 시작 시점의 생존 확률. 공개된 요약표를 바탕으로 계산한 추정치입니다.",
+        "records": "건",
+        "missing": "역별 자료가 없어 역 검색을 이용할 수 없습니다. 일일 운행 횟수는 직접 입력할 수 있습니다.",
         "page_title": "PSD 고장 분석 대시보드",
-        "dashboard_title": "🚪 PSD 고장 분석 대시보드",
-        "dashboard_subtitle": "승강장 스크린도어 구성요소 고장 확률 시각화",
+        "dashboard_title": "승강장 스크린도어 신뢰성 분석",
+        "dashboard_subtitle": "9개 부품의 추정 고장 확률",
         "loading_data": "데이터 로딩 중...",
         "data_load_error": "데이터 로드 실패. 데이터 파일을 확인하십시오.",
         "sidebar_header": "데이터 필터",
@@ -153,23 +168,24 @@ translations = {
 # --- Helper Functions ---
 
 @st.cache_data
+def read_inputs(root, versions):
+    """Cache by directory and modification times so a new station file is visible."""
+    stations = root / DATA_FILE.name
+    df = pd.read_csv(stations, low_memory=False) if versions[0] is not None else pd.DataFrame()
+    insights = pd.read_csv(root / INSIGHTS_FILE.name)
+    with (root / PARAMS_FILE.name).open(encoding='utf-8') as f:
+        return df, insights, json.load(f)
+
+
 def load_data():
-    """Load and prepare all necessary data files."""
     try:
-        # Load main data file
-        df = pd.read_csv(DATA_FILE, low_memory=False)
-        
-        # Load insights summary
-        insights_df = pd.read_csv(INSIGHTS_FILE)
-        
-        # Load model parameters
-        with open(PARAMS_FILE, 'r') as f:
-            params_data = json.load(f)
-        
-        return df, insights_df, params_data
-    except Exception as e:
-        st.error(f"Error loading data: {e}")
+        paths = (DATA_FILE, INSIGHTS_FILE, PARAMS_FILE)
+        versions = tuple(p.stat().st_mtime_ns if p.exists() else None for p in paths)
+        return read_inputs(ROOT, versions)
+    except (OSError, ValueError) as exc:
+        st.error(f"Error loading data: {exc}")
         return None, None, None
+
 
 def calculate_survival_prob(shape, scale, horizon_days):
     """Calculates survival probability using Weibull CDF."""
@@ -178,7 +194,7 @@ def calculate_survival_prob(shape, scale, horizon_days):
     try:
         fail_prob = stats.weibull_min.cdf(float(horizon_days), c=shape, scale=scale)
         return 1.0 - fail_prob
-    except Exception as e:
+    except Exception:
         return np.nan
 
 def calculate_median_ttf(shape, scale):
@@ -188,7 +204,7 @@ def calculate_median_ttf(shape, scale):
     try:
         # Median = scale * (ln(2))^(1/shape)
         return scale * (np.log(2)**(1/shape))
-    except Exception as e:
+    except Exception:
         return np.nan
 
 def adjust_scale_for_covariates(base_log_lambda, coefficients, scenario, std_stats):
@@ -449,6 +465,47 @@ def plot_custom_prediction(component_name, station_runs, location_type_key, para
     return fig, results
 
 # --- Main Dashboard ---
+def show_interval_risk(data, lang, names):
+    """Compare conditional failure probabilities at two published horizons."""
+    t = translations[lang]
+    st.subheader(t['explain'])
+    if data.empty:
+        st.warning(t['no_data_warning'])
+        return
+    left, right = st.columns(2)
+    start = left.selectbox(t['still'], YEARS[:-1], index=2, key="risk_start")
+    ends = [year for year in YEARS if year > start]
+    end = right.selectbox(t['through'], ends, key=f"risk_end_{start}")
+    locations = {
+        'Overall': t['location_overall'],
+        'Above Ground': t['location_above_ground'],
+        'Underground': t['location_underground'],
+    }
+    rows = []
+    for _, item in data.iterrows():
+        curve = Curve.from_row(item)
+        component = names[curve.component] if lang == 'ko' else curve.component
+        caption = f"{component} · {locations[curve.location]}"
+        rows.append((curve.risk(start, end), caption, curve.records))
+    rows.sort()
+    fig = go.Figure(go.Bar(
+        x=[r[0] for r in rows], y=[r[1] for r in rows], orientation='h',
+        marker_color='#137889', text=[f"{risk:.1%}  ·  {count:,} {t['records']}"
+                                      for risk, _, count in rows],
+        textposition='outside', cliponaxis=False,
+        hovertemplate='%{y}<br>%{x:.2%}<extra></extra>',
+    ))
+    fig.update_layout(
+        height=max(235, 44 * len(rows) + 100),
+        margin=dict(l=0, t=10, r=160, b=30),
+        xaxis=dict(title=t['risk'], range=[0, 1], tickformat='.0%'),
+        yaxis=dict(automargin=True),
+    )
+    st.plotly_chart(fig)
+    st.caption(t['math'])
+    st.caption(t['counts'])
+
+
 def main():
     # Initialize session state for language if it doesn't exist
     if 'language' not in st.session_state:
@@ -460,7 +517,7 @@ def main():
     # Set page config - must be the first Streamlit command
     st.set_page_config(
         page_title=translations[lang]["page_title"],
-        page_icon="🚪",
+        page_icon="🚆",
         layout="wide"
     )
     
@@ -490,11 +547,6 @@ def main():
     # Filter out 'Unknown' location type from insights for display
     display_insights_df = insights_df[insights_df[LOCATION_COL] != 'Unknown'].copy()
 
-    # Add Korean component name if missing (needed for display options)
-    if COMPONENT_COL not in display_insights_df.columns and COMPONENT_EN_COL in display_insights_df.columns and COMPONENT_COL in df.columns:
-         comp_map = df[[COMPONENT_EN_COL, COMPONENT_COL]].drop_duplicates().set_index(COMPONENT_EN_COL)[COMPONENT_COL].to_dict()
-         display_insights_df[COMPONENT_COL] = display_insights_df[COMPONENT_EN_COL].map(comp_map)
-
     # Sidebar filters
     st.sidebar.header(translations[lang]["sidebar_header"])
     
@@ -513,6 +565,8 @@ def main():
     else: # Fallback if KR column doesn't exist in main df
         component_en_to_kr_map = {en_name: en_name for en_name in available_components_en}
 
+    display_insights_df[COMPONENT_COL] = display_insights_df[COMPONENT_EN_COL].map(component_en_to_kr_map)
+
     # 3. Determine the display options and create mapping back to EN key
     if lang == 'ko':
         # Create KR options, ensure order matches available_components_en
@@ -528,7 +582,9 @@ def main():
     selected_components_display = st.sidebar.multiselect(
         translations[lang]["select_components"],
         options=sorted(available_components_display), # Sort display names for the user
-        default=sorted(available_components_display)[:3] 
+        default=[available_components_display[available_components_en.index(en)]
+                 for en in ("Entry/Exit Sensor", "Obstacle Sensor")
+                 if en in available_components_en]
     )
     
     # 5. Convert selected display names back to internal English keys for filtering
@@ -548,7 +604,7 @@ def main():
     selected_location_display = st.sidebar.selectbox(
         translations[lang]["select_location_type"],
         options=location_display_options,
-        index=0 
+        index=1
     )
     # Convert selected display location back to internal key or display name itself if 'All'
     selected_location = next((key for key, value in loc_display_map.items() if value == selected_location_display), selected_location_display)
@@ -560,16 +616,11 @@ def main():
     if selected_location != "All": # Use internal English keys for filtering
         filtered_display_data = filtered_display_data[filtered_display_data[LOCATION_COL] == selected_location]
     
-    # Map time horizon labels
-    time_horizon_labels_map = {
-        "1 Year": translations[lang]["1_year"], "2 Years": translations[lang]["2_years"], "3 Years": translations[lang]["3_years"],
-        "5 Years": translations[lang]["5_years"], "7 Years": translations[lang]["7_years"], "10 Years": translations[lang]["10_years"]
-    }
-    time_horizon_labels_display = [time_horizon_labels_map.get(lbl, lbl) for lbl in TIME_HORIZONS_LABELS]
-
     # Tabs for different visualizations
     tab_labels = [translations[lang]["tab_failure_curves"], translations[lang]["tab_median_ttf"], translations[lang]["tab_custom_prediction"]]
-    tab1, tab2, tab3 = st.tabs(tab_labels)
+    interval, tab1, tab2, tab3 = st.tabs([translations[lang]['interval'], *tab_labels])
+    with interval:
+        show_interval_risk(filtered_display_data, lang, component_en_to_kr_map)
 
     # Tab 1: Failure curves over time
     with tab1:
@@ -581,7 +632,7 @@ def main():
         else:
             fig = plot_failure_curves(filtered_display_data, lang, selected_components, selected_location)
             if fig:
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig)
 
     # Tab 2: Median Time to Failure comparison
     with tab2:
@@ -593,39 +644,43 @@ def main():
         else:
             fig = plot_ttf_comparison(filtered_display_data, lang, selected_components, selected_location)
             if fig:
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig)
 
     # Tab 3: Custom prediction based on station runs
     with tab3:
         st.markdown(f"### {translations[lang]['custom_prediction_title']}")
         st.markdown(translations[lang]['custom_prediction_desc'])
 
-        # Station search - with Korean and English names
-        st.markdown(f"#### {translations[lang]['find_station_title']}")
-        search_query = st.text_input(translations[lang]["search_station_label"], "")
+        if df.empty:
+            st.info(translations[lang]["missing"])
+        else:
+            # Station search - with Korean and English names
+            st.markdown(f"#### {translations[lang]['find_station_title']}")
+            search_query = st.text_input(translations[lang]["search_station_label"], "")
 
-        stations_info = df[[STATION_COL, STATION_EN_COL, STATION_RUNS_COL]].drop_duplicates()
+            stations_info = df[[STATION_COL, STATION_EN_COL, STATION_RUNS_COL]].drop_duplicates()
 
-        if search_query:
-            filtered_stations = stations_info[
-                stations_info[STATION_COL].str.contains(search_query, case=False, na=False) | 
-                stations_info[STATION_EN_COL].str.contains(search_query, case=False, na=False)
-            ]
+            if search_query:
+                filtered_stations = stations_info[
+                    stations_info[STATION_COL].str.contains(search_query, case=False, na=False, regex=False) |
+                    stations_info[STATION_EN_COL].str.contains(search_query, case=False, na=False, regex=False)
+                ]
 
-            if not filtered_stations.empty:
-                st.markdown(f"#### {translations[lang]['matching_stations_title']}")
-                # Choose display columns based on language
-                station_display_cols = {
-                     STATION_COL: translations[lang]["station_kr_name"],
-                     STATION_EN_COL: translations[lang]["station_en_name"],
-                     STATION_RUNS_COL: translations[lang]["station_daily_runs"]
-                 }
-                st.dataframe(
-                    filtered_stations.rename(columns=station_display_cols),
-                    hide_index=True
-                )
-            else:
-                st.warning(translations[lang]["no_stations_found"])
+                if not filtered_stations.empty:
+                    st.markdown(f"#### {translations[lang]['matching_stations_title']}")
+                    # Choose display columns based on language
+                    station_display_cols = {
+                         STATION_COL: translations[lang]["station_kr_name"],
+                         STATION_EN_COL: translations[lang]["station_en_name"],
+                         STATION_RUNS_COL: translations[lang]["station_daily_runs"]
+                     }
+                    st.dataframe(
+                        filtered_stations.rename(columns=station_display_cols),
+                        hide_index=True
+                    )
+                else:
+                    st.warning(translations[lang]["no_stations_found"])
+
 
         st.markdown(f"#### {translations[lang]['configure_prediction_title']}")
         col1, col2, col3 = st.columns(3)
@@ -673,7 +728,7 @@ def main():
                      )
                      
                      if fig and results:
-                         st.plotly_chart(fig, use_container_width=True)
+                         st.plotly_chart(fig)
                          st.markdown(f"#### {translations[lang]['failure_probabilities_title']}")
                          metrics_col1, metrics_col2 = st.columns(2)
                          with metrics_col1:
@@ -692,4 +747,4 @@ def main():
                                  )
 
 if __name__ == "__main__":
-    main() 
+    main()
