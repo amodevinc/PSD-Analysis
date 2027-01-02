@@ -2,24 +2,26 @@
 
 Two sensors have worked for three years. **Which is more likely to fail in the next two?** The model estimates a 47.8% chance for an entry/exit sensor and 23.6% for an obstacle sensor.
 
-<a href="#explore-the-estimates">
+<a href="https://amodevinc.github.io/amodevinc/rail/">
   <picture>
     <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/amodevinc/PSD-Analysis/main/docs/risk-mobile.svg">
     <img src="docs/risk.svg" width="100%" alt="Estimated two-year failure risk among working components. At ages one, three and five, entry/exit sensor risk rises from 31.5% to 47.8% to 59.0%. Obstacle sensor risk rises from 14.8% to 23.6% to 30.4%.">
   </picture>
 </a>
 
-[Explore nine components](#explore-the-estimates) · [Inspect the estimates](survival_insights_summary.csv) · [Run the dashboard](#run-the-dashboard) · [Compare maintenance strategies](https://alainmorris.com/projects/korail-psd-research#model-heading)
+**[Explore nine components](https://amodevinc.github.io/amodevinc/rail/)** · [Inspect the estimates](survival_insights_summary.csv) · [Run the dashboard](#run-the-dashboard) · [Compare maintenance strategies](https://alainmorris.com/projects/korail-psd-research#model-heading)
 
 I analyzed **10,078 platform screen door failure records across 279 stations** for my [KORAIL research](https://alainmorris.com/projects/korail-psd-research). This repository lets you inspect the fitted survival models, change the age of a working component and compare the estimates. The linked study covers the four maintenance strategies and Monte Carlo simulation separately.
 
 ## Explore the estimates
 
-[Open the explorer file](docs/explorer.html), choose **Download raw file** on GitHub and open the saved HTML in a browser. It works offline with the published summary alone.
+[Open the explorer in your browser](https://amodevinc.github.io/amodevinc/rail/). Change the component, location and age interval to see how the risk estimate changes.
+
+[Offline HTML](docs/explorer.html) · The same example also works without a connection.
 
 1. Leave **Start year** at 3 and **End year** at 5. Select **Obstacle Sensor** to see its survival curve and the calculation behind 23.6%.
 2. Change **Start year** to 5. The next two years carry an estimated 30.4% risk for the same component type.
-3. Select **Underground** and **Entry/Exit Sensor**. The group contains just eight failure records. Keep that count in view when comparing locations.
+3. Select **Underground**. The **Obstacle Sensor** estimate draws on 85 failure records. Switch to **Entry/Exit Sensor** and the sample drops to eight. Keep that difference in mind when comparing estimates.
 
 ## Why the starting age matters
 
